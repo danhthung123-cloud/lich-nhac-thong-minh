@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lịch Nhắc Thông Minh — Cloud 24/7 (Gmail &amp; Zalo)</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 28 28" fill="none">
+            <rect x="2" y="4" width="24" height="22" rx="6" fill="currentColor" opacity="0.16"/>
+            <rect x="3.5" y="5.5" width="21" height="19" rx="5" stroke="currentColor" stroke-width="2"/>
+            <path d="M9 2.5v5M19 2.5v5M4 11h20" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <path d="M10.5 17.5l2.5 2.5 5-5.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-name">Lịch Nhắc Thông Minh</div>
+          <div class="brand-sub">Gmail &amp; Zalo • 24/7 Cloud</div>
+        </div>
+      </div>
+
+      <nav class="nav-menu" aria-label="Chức năng chính">
+        <button class="nav-item active" data-tab="timetable">
+          <span class="nav-icon">🗓️</span>
+          <span class="nav-label">
+            <strong>1. Thời khóa biểu tuần</strong>
+            <small>Nhắc mốc giờ mới</small>
+          </span>
+          <span class="nav-badge badge-notify">24/7</span>
+        </button>
+
+        <button class="nav-item" data-tab="monthly">
+          <span class="nav-icon">✅</span>
+          <span class="nav-label">
+            <strong>2. Checklist tháng</strong>
+            <small>n việc &amp; biểu đồ tròn</small>
+          </span>
+          <span class="nav-badge badge-silent">Theo dõi</span>
+        </button>
+
+        <button class="nav-item" data-tab="deadlines">
+          <span class="nav-icon">🚨</span>
+          <span class="nav-label">
+            <strong>3. Nhắc hẹn Deadline</strong>
+            <small>Các mốc tháng sắp tới</small>
+          </span>
+          <span class="nav-badge badge-notify" id="nav-deadline-count">0</span>
+        </button>
+
+        <div class="nav-divider"></div>
+
+        <button class="nav-item" data-tab="cloud">
+          <span class="nav-icon">☁️</span>
+          <span class="nav-label">
+            <strong>Cài đặt Cloud 24/7</strong>
+            <small>Gmail, Zalo &amp; Sao lưu</small>
+          </span>
+          <span class="status-dot" id="nav-cloud-dot" title="Trạng thái kết nối Cloud"></span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="clock-card">
+          <div class="clock-time" id="live-clock">--:--:--</div>
+          <div class="clock-date" id="live-date">Đang tải...</div>
+        </div>
+
+        <div class="sync-widget">
+          <div class="sync-widget-row">
+            <span class="sync-indicator" id="sidebar-sync-text">Chưa kết nối Cloud</span>
+          </div>
+          <div class="sync-widget-actions">
+            <button class="btn btn-sm btn-primary btn-block" id="btn-sidebar-sync">
+              ☁️ Đồng bộ Cloud
+            </button>
+            <button class="btn btn-sm btn-ghost icon-only" id="btn-theme-toggle" title="Đổi giao diện Sáng / Tối">
+              🌙
+            </button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN WORKSPACE -->
+    <main class="main-content">
+      <!-- ==================== TAB 1: WEEKLY TIMETABLE ==================== -->
+      <section class="tab-panel active" id="tab-timetable">
+        <header class="page-header">
+          <div>
+            <div class="title-row">
+              <h1>1. Thời khóa biểu hàng tuần</h1>
+              <span class="pill pill-notify">🔔 Tự động báo Gmail &amp; Zalo 24/7 khi tới mốc giờ mới</span>
+            </div>
+            <p class="page-desc">
+              Thiết lập khung giờ công việc từ Thứ 2 đến Chủ Nhật. Hệ thống Cloud tự động gửi thông báo về điện thoại kể cả khi bạn tắt máy tính.
+            </p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-secondary" id="btn-tt-bulk">⚡ Nhập nhanh nhiều dòng</button>
+            <button class="btn btn-primary" id="btn-tt-add">+ Thêm khung giờ</button>
+          </div>
+        </header>
+
+        <div class="summary-grid cols-3">
+          <div class="stat-card accent-indigo">
+            <div class="stat-label">Mốc thời gian sắp tới</div>
+            <div class="stat-value-sm" id="tt-next-title">Chưa có lịch</div>
+            <div class="stat-sub" id="tt-next-meta">—</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Công việc hôm nay</div>
+            <div class="stat-value" id="tt-today-count">0</div>
+            <div class="stat-sub" id="tt-today-label">Khung giờ hoạt động hôm nay</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Tổng mốc lịch trong tuần</div>
+            <div class="stat-value" id="tt-total-count">0</div>
+            <div class="stat-sub" id="tt-enabled-count">0 mục đang bật thông báo</div>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="day-filter-group" id="tt-day-filters">
+            <button class="filter-chip active" data-day="all">Cả tuần</button>
+            <button class="filter-chip" data-day="1">Thứ 2</button>
+            <button class="filter-chip" data-day="2">Thứ 3</button>
+            <button class="filter-chip" data-day="3">Thứ 4</button>
+            <button class="filter-chip" data-day="4">Thứ 5</button>
+            <button class="filter-chip" data-day="5">Thứ 6</button>
+            <button class="filter-chip" data-day="6">Thứ 7</button>
+            <button class="filter-chip sunday-chip" data-day="7">Chủ Nhật</button>
+          </div>
+          <div class="view-switch">
+            <button class="switch-btn active" data-view="grid" id="btn-tt-view-grid">Lưới 7 ngày</button>
+            <button class="switch-btn" data-view="list" id="btn-tt-view-list">Danh sách</button>
+          </div>
+        </div>
+
+        <div id="tt-board-container" class="tt-grid-board"></div>
+        <div id="tt-list-container" class="tt-list-board hidden"></div>
+      </section>
+
+      <!-- ==================== TAB 2: MONTHLY DAILY CHECKLIST ==================== -->
+      <section class="tab-panel" id="tab-monthly">
+        <header class="page-header">
+          <div>
+            <div class="title-row">
+              <h1>2. Danh sách công việc hàng ngày theo tháng</h1>
+              <span class="pill pill-silent">📊 Chỉ theo dõi &amp; thống kê — Không gửi thông báo</span>
+            </div>
+            <p class="page-desc">
+              Quản lý <strong>n</strong> công việc hàng ngày theo từng ngày &amp; thứ trong tháng, tô màu nổi bật các ô ngày <strong>Chủ Nhật</strong> và xem biểu đồ tròn thống kê tự động.
+            </p>
+          </div>
+          <div class="header-actions">
+            <div class="month-nav">
+              <button class="btn btn-secondary icon-only" id="btn-month-prev" title="Tháng trước">◀</button>
+              <select id="select-month" class="select-compact" aria-label="Chọn tháng"></select>
+              <input type="number" id="input-year" class="input-year" min="2020" max="2040" aria-label="Chọn năm" />
+              <button class="btn btn-secondary icon-only" id="btn-month-next" title="Tháng sau">▶</button>
+              <button class="btn btn-ghost btn-sm" id="btn-month-today">Tháng này</button>
+            </div>
+          </div>
+        </header>
+
+        <!-- PIE CHART + TASK BREAKDOWN -->
+        <div class="monthly-stats-layout">
+          <div class="card pie-card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Biểu đồ tròn thống kê tháng</h2>
+                <div class="card-sub" id="mc-stats-subtitle">Tổng quan công việc đã làm &amp; chưa làm</div>
+              </div>
+              <div class="view-switch compact" id="mc-scope-switch">
+                <button class="switch-btn active" data-scope="month">Cả tháng</button>
+                <button class="switch-btn" data-scope="uptoday">Đến hôm nay</button>
+              </div>
+            </div>
+            <div class="pie-body">
+              <div class="pie-svg-wrap" id="mc-pie-chart"></div>
+              <div class="pie-legend">
+                <div class="legend-item">
+                  <span class="legend-swatch swatch-done"></span>
+                  <div>
+                    <div class="legend-name">Đã hoàn thành</div>
+                    <div class="legend-val" id="mc-done-text">0 ô (0%)</div>
+                  </div>
+                </div>
+                <div class="legend-item">
+                  <span class="legend-swatch swatch-todo"></span>
+                  <div>
+                    <div class="legend-name">Chưa hoàn thành</div>
+                    <div class="legend-val" id="mc-todo-text">0 ô (0%)</div>
+                  </div>
+                </div>
+                <div class="legend-meta" id="mc-meta-summary">0 công việc × 30 ngày</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card breakdown-card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Tiến độ từng công việc (<span id="mc-task-count">0</span> việc)</h2>
+                <div class="card-sub" id="mc-sunday-summary">Các ngày Chủ Nhật trong tháng được tô nổi bật</div>
+              </div>
+            </div>
+            <div class="breakdown-list" id="mc-breakdown-list"></div>
+          </div>
+        </div>
+
+        <!-- ADD TASK BAR + LEGEND -->
+        <div class="card matrix-card">
+          <div class="matrix-toolbar">
+            <form id="form-mc-add-task" class="inline-add-form">
+              <input type="color" id="mc-new-color" value="#4f46e5" class="color-dot-input" title="Chọn màu công việc" />
+              <input
+                type="text"
+                id="mc-new-name"
+                class="input"
+                placeholder="Nhập công việc hàng ngày mới (ví dụ: Học từ vựng 30 phút, Chạy bộ...) rồi nhấn Enter..."
+                required
+              />
+              <button type="submit" class="btn btn-primary">+ Thêm việc</button>
+            </form>
+            <div class="matrix-actions">
+              <button class="btn btn-secondary btn-sm" id="btn-mc-copy-prev">📋 Chép danh sách tháng trước</button>
+            </div>
+          </div>
+
+          <div class="matrix-legend">
+            <span><i class="legend-box sunday-legend"></i> Các ô ngày Chủ Nhật (tô màu nổi bật)</span>
+            <span><i class="legend-box today-legend"></i> Ngày hôm nay</span>
+            <span><i class="legend-box checked-legend"></i> Đã hoàn thành</span>
+            <span class="legend-tip">Mẹo: Bấm trực tiếp vào từng ô để đánh dấu, biểu đồ tròn cập nhật ngay lập tức.</span>
+          </div>
+
+          <div class="matrix-scroll" id="mc-matrix-wrap"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: UPCOMING DEADLINES ==================== -->
+      <section class="tab-panel" id="tab-deadlines">
+        <header class="page-header">
+          <div>
+            <div class="title-row">
+              <h1>3. Nhắc hẹn các mốc Deadline</h1>
+              <span class="pill pill-notify">🔔 Tự động nhắc trước deadline qua Gmail &amp; Zalo 24/7</span>
+            </div>
+            <p class="page-desc">
+              Theo dõi và đặt nhiều mốc nhắc hẹn cho các deadline trong tháng sắp tới. Khi đánh dấu hoàn thành, Cloud sẽ tự động ngừng gửi nhắc hẹn.
+            </p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-primary" id="btn-dl-add">+ Thêm Deadline mới</button>
+          </div>
+        </header>
+
+        <div class="summary-grid cols-3">
+          <div class="stat-card accent-amber">
+            <div class="stat-label">Sắp tới (trong 45 ngày tới)</div>
+            <div class="stat-value" id="dl-upcoming-count">0</div>
+            <div class="stat-sub" id="dl-nearest-text">Chưa có deadline sắp tới</div>
+          </div>
+          <div class="stat-card accent-rose">
+            <div class="stat-label">Quá hạn (chưa hoàn thành)</div>
+            <div class="stat-value" id="dl-overdue-count">0</div>
+            <div class="stat-sub">Cần xử lý ngay</div>
+          </div>
+          <div class="stat-card accent-emerald">
+            <div class="stat-label">Đã hoàn thành</div>
+            <div class="stat-value" id="dl-done-count">0</div>
+            <div class="stat-sub">Đã tự động dừng nhắc hẹn</div>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <div class="day-filter-group" id="dl-filters">
+            <button class="filter-chip active" data-filter="next_month">Tháng sắp tới</button>
+            <button class="filter-chip" data-filter="this_month">Tháng này</button>
+            <button class="filter-chip" data-filter="pending">Tất cả chưa xong</button>
+            <button class="filter-chip" data-filter="overdue">Quá hạn</button>
+            <button class="filter-chip" data-filter="completed">Đã hoàn thành</button>
+            <button class="filter-chip" data-filter="all">Tất cả</button>
+          </div>
+        </div>
+
+        <div id="dl-list-container" class="deadline-list"></div>
+      </section>
+
+      <!-- ==================== TAB 4: CLOUD 24/7 & ZALO SETTINGS ==================== -->
+      <section class="tab-panel" id="tab-cloud">
+        <header class="page-header">
+          <div>
+            <div class="title-row">
+              <h1>Cài đặt Thông báo 24/7 (Gmail &amp; Zalo)</h1>
+              <span class="pill pill-emerald">☁️ Tắt máy tính vẫn tự động gửi thông báo</span>
+            </div>
+            <p class="page-desc">
+              Kết nối với <strong>Google Apps Script miễn phí 100%</strong> chạy trực tiếp trên máy chủ Google. Chỉ gửi thông báo cho <strong>Chức năng 1 (Thời khóa biểu)</strong> và <strong>Chức năng 3 (Deadline)</strong>.
+            </p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-secondary" id="btn-cloud-status">🩺 Kiểm tra Cloud</button>
+            <button class="btn btn-primary" id="btn-cloud-test">🚀 Gửi thử Gmail + Zalo</button>
+          </div>
+        </header>
+
+        <div class="cloud-flow-banner">
+          <div class="flow-step">
+            <div class="flow-icon">💻</div>
+            <div>
+              <strong>App Máy Tính</strong>
+              <small>Nhập lịch &amp; deadline</small>
+            </div>
+          </div>
+          <div class="flow-arrow">➔</div>
+          <div class="flow-step">
+            <div class="flow-icon">☁️</div>
+            <div>
+              <strong>Google Apps Script (24/7)</strong>
+              <small>Chạy mỗi 1 phút ngay cả khi tắt máy</small>
+            </div>
+          </div>
+          <div class="flow-arrow">➔</div>
+          <div class="flow-step">
+            <div class="flow-icon">📱</div>
+            <div>
+              <strong>Gmail &amp; Zalo điện thoại</strong>
+              <small>Chỉ báo Chức năng 1 &amp; 3</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-grid">
+          <!-- STEP 1: GOOGLE APPS SCRIPT -->
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Bước 1: Kết nối Google Apps Script (24/7 miễn phí)</h2>
+                <div class="card-sub">Thiết lập 1 lần duy nhất (~2 phút), chạy mãi mãi không tốn phí</div>
+              </div>
+              <button class="btn btn-secondary btn-sm" id="btn-copy-gas">📋 Sao chép mã Cloud Script</button>
+            </div>
+
+            <ol class="setup-steps">
+              <li>Bấm nút <strong>"Sao chép mã Cloud Script"</strong> ở góc trên (đã điền sẵn mã bảo mật của bạn).</li>
+              <li>Mở <a href="https://script.google.com" target="_blank" rel="noreferrer">script.google.com</a> bằng tài khoản Gmail của bạn ➔ bấm <strong>Dự án mới (New project)</strong> ➔ xóa hết code cũ và dán vào ➔ Lưu (<code>Ctrl+S</code>).</li>
+              <li>Trên thanh trên cùng, chọn hàm <code>caiDatTuDong</code> ➔ bấm <strong>Run (Chạy)</strong> và bấm đồng ý cấp quyền (nếu hiện cảnh báo <em>Google hasn't verified</em> thì bấm <em>Advanced ➔ Go to ...</em>).</li>
+              <li>Bấm <strong>Deploy ➔ New deployment ➔ chọn loại Web app</strong>:
+                <br />• <em>Execute as</em>: <strong>Me (Tôi)</strong> &nbsp;|&nbsp; <em>Who has access</em>: <strong>Anyone (Bất kỳ ai)</strong>
+                <br />➔ Bấm <strong>Deploy</strong> rồi sao chép đường dẫn <strong>Web app URL</strong> (kết thúc bằng <code>/exec</code>) dán xuống ô dưới đây!
+              </li>
+            </ol>
+
+            <div class="form-group">
+              <label for="cfg-webapp-url">Google Apps Script Web App URL (kết thúc bằng <code>/exec</code>)</label>
+              <input type="url" id="cfg-webapp-url" class="input" placeholder="https://script.google.com/macros/s/AKfycb.../exec" />
+            </div>
+
+            <div class="form-row-2">
+              <div class="form-group">
+                <label for="cfg-secret">Mã bảo mật đồng bộ (Sync Secret)</label>
+                <div class="input-with-btn">
+                  <input type="text" id="cfg-secret" class="input" />
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-regen-secret" title="Tạo mã mới">↻</button>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="cfg-timezone">Múi giờ thông báo</label>
+                <input type="text" id="cfg-timezone" class="input" value="Asia/Ho_Chi_Minh" />
+              </div>
+            </div>
+
+            <label class="checkbox-row">
+              <input type="checkbox" id="cfg-autosync" checked />
+              <span>Tự động đồng bộ lên Cloud ngay khi thêm/sửa Thời khóa biểu (1) hoặc Deadline (3)</span>
+            </label>
+
+            <div class="cloud-status-box" id="cloud-status-box">
+              Chưa có dữ liệu trạng thái đồng bộ.
+            </div>
+          </div>
+
+          <!-- STEP 2 & 3: GMAIL + ZALO CHANNELS -->
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title">Bước 2: Cấu hình kênh nhận thông báo</h2>
+                <div class="card-sub">Bật cùng lúc cả Gmail và Zalo để không bao giờ bỏ lỡ việc quan trọng</div>
+              </div>
+            </div>
+
+            <!-- GMAIL -->
+            <div class="channel-box">
+              <div class="channel-head">
+                <div class="channel-title">📧 Thông báo qua Gmail điện thoại</div>
+                <label class="switch">
+                  <input type="checkbox" id="cfg-gmail-enabled" checked />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div class="form-group" style="margin-bottom:0">
+                <label for="cfg-gmail-email">Địa chỉ Gmail nhận thông báo (để trống = dùng chính Gmail tạo Script)</label>
+                <input type="email" id="cfg-gmail-email" class="input" placeholder="vd: tenban@gmail.com" />
+              </div>
+            </div>
+
+            <!-- ZALO -->
+            <div class="channel-box zalo-box">
+              <div class="channel-head">
+                <div class="channel-title">💬 Thông báo qua Zalo (Zalo Bot API — Miễn phí)</div>
+                <label class="switch">
+                  <input type="checkbox" id="cfg-zalo-enabled" />
+                  <span class="slider"></span>
+                </label>
+              </div>
+              <div class="mini-guide">
+                <strong>Cách lấy Token &amp; Chat ID Zalo miễn phí (chú ý đúng thứ tự):</strong><br />
+                1. Vào <a href="https://bot.zaloplatforms.com" target="_blank" rel="noreferrer">bot.zaloplatforms.com</a> ➔ mở <strong>Zalo Bot Manager</strong> tạo Bot ➔ copy <strong>Bot Token</strong> dán vào ô dưới.<br />
+                2. Bấm nút <strong>"🔍 Lấy Chat ID"</strong> trước (app sẽ lắng nghe trong 25 giây).<br />
+                3. <strong>NGAY LÚC ĐANG LẮNG NGHE</strong>, mở Zalo điện thoại vào đoạn chat với Bot và nhắn chữ <code>Hi</code> ➔ Chat ID sẽ tự động điền ngay!
+              </div>
+
+              <div class="form-group">
+                <label for="cfg-zalo-token">Zalo Bot Token</label>
+                <input type="text" id="cfg-zalo-token" class="input" placeholder="Dán Bot Token từ Zalo Bot Manager (dạng 123456:abc...)" />
+              </div>
+
+              <div class="form-group">
+                <label for="cfg-zalo-chatid">Zalo Chat ID của bạn</label>
+                <div class="input-with-btn">
+                  <input type="text" id="cfg-zalo-chatid" class="input" placeholder="Bấm nút bên cạnh, rồi nhắn Hi cho Bot ngay lúc đang chờ" />
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-zalo-fetch-id">🔍 Lấy Chat ID</button>
+                </div>
+                <div id="zalo-fetch-status" class="cloud-status-box hidden" style="margin-top:8px"></div>
+                <div id="zalo-chats-picker" class="zalo-picker hidden"></div>
+              </div>
+
+              <div class="form-row-2">
+                <div class="form-group" style="margin-bottom:0">
+                  <label for="cfg-zalo-base">Zalo Bot API Endpoint</label>
+                  <select id="cfg-zalo-base" class="input">
+                    <option value="https://bot-api.zaloplatforms.com">https://bot-api.zaloplatforms.com (Mặc định)</option>
+                    <option value="https://bot-api.zapps.me">https://bot-api.zapps.me (Dự phòng)</option>
+                  </select>
+                </div>
+                <div class="form-group flex-end" style="margin-bottom:0">
+                  <button type="button" class="btn btn-secondary btn-block" id="btn-zalo-direct-test">💬 Gửi thử Zalo trực tiếp</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- OPTIONAL WEBHOOK -->
+            <details class="advanced-box">
+              <summary>Tùy chọn nâng cao: Webhook tùy chỉnh (n8n / Make / Telegram / Discord)</summary>
+              <div style="margin-top:10px">
+                <label class="checkbox-row">
+                  <input type="checkbox" id="cfg-webhook-enabled" />
+                  <span>Gửi thêm JSON thông báo sang Webhook tùy chỉnh</span>
+                </label>
+                <input type="url" id="cfg-webhook-url" class="input" placeholder="https://..." />
+              </div>
+            </details>
+
+            <div class="save-actions">
+              <button class="btn btn-primary btn-lg" id="btn-save-and-sync">💾 Lưu cài đặt &amp; Đồng bộ lên Cloud 24/7</button>
+              <button class="btn btn-secondary" id="btn-save-only">Chỉ lưu máy tính</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- BACKUP & RESTORE -->
+        <div class="card backup-card">
+          <div>
+            <h2 class="card-title">Sao lưu &amp; Khôi phục dữ liệu cục bộ</h2>
+            <div class="card-sub">Xuất toàn bộ thời khóa biểu, checklist tháng và deadline ra file JSON dự phòng.</div>
+          </div>
+          <div class="header-actions">
+            <a class="btn btn-secondary" href="/api/export" download>⬇️ Tải file sao lưu (.json)</a>
+            <label class="btn btn-secondary file-btn">
+              ⬆️ Khôi phục từ file (.json)
+              <input type="file" id="input-import-file" accept=".json,application/json" hidden />
+            </label>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== MODAL: TIMETABLE ADD / EDIT ==================== -->
+  <div class="modal-backdrop hidden" id="modal-timetable">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="modal-tt-title">Thêm khung giờ thời khóa biểu</h3>
+        <button class="btn btn-ghost icon-only modal-close" data-close="modal-timetable">✕</button>
+      </div>
+      <form id="form-tt" class="modal-body">
+        <input type="hidden" id="tt-id" />
+        <div class="form-group">
+          <label for="tt-title">Tên công việc *</label>
+          <input type="text" id="tt-title" class="input" placeholder="Ví dụ: Học tiếng Anh, Làm dự án, Đi tập Gym..." required />
+        </div>
+
+        <div class="form-group">
+          <div class="label-between">
+            <label>Chọn các ngày trong tuần *</label>
+            <div class="preset-links">
+              <button type="button" class="link-btn" data-days="1,2,3,4,5,6,7">Cả tuần</button>
+              <button type="button" class="link-btn" data-days="1,2,3,4,5">T2–T6</button>
+              <button type="button" class="link-btn" data-days="6,7">Cuối tuần</button>
+            </div>
+          </div>
+          <div class="day-picker" id="tt-day-picker">
+            <button type="button" class="day-btn" data-d="1">T2</button>
+            <button type="button" class="day-btn" data-d="2">T3</button>
+            <button type="button" class="day-btn" data-d="3">T4</button>
+            <button type="button" class="day-btn" data-d="4">T5</button>
+            <button type="button" class="day-btn" data-d="5">T6</button>
+            <button type="button" class="day-btn" data-d="6">T7</button>
+            <button type="button" class="day-btn sun" data-d="7">CN</button>
+          </div>
+        </div>
+
+        <div class="form-row-3">
+          <div class="form-group">
+            <label for="tt-start">Giờ bắt đầu *</label>
+            <input type="time" id="tt-start" class="input" required />
+          </div>
+          <div class="form-group">
+            <label for="tt-end">Giờ kết thúc (tùy chọn)</label>
+            <input type="time" id="tt-end" class="input" />
+          </div>
+          <div class="form-group">
+            <label for="tt-remind">Gửi thông báo</label>
+            <select id="tt-remind" class="input">
+              <option value="0">Đúng giờ bắt đầu</option>
+              <option value="5">Trước 5 phút</option>
+              <option value="10">Trước 10 phút</option>
+              <option value="15">Trước 15 phút</option>
+              <option value="30">Trước 30 phút</option>
+              <option value="60">Trước 1 giờ</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="tt-color">Màu thẻ</label>
+            <div class="swatch-row" id="tt-swatches">
+              <button type="button" class="swatch-btn active" data-color="#4f46e5" style="background:#4f46e5"></button>
+              <button type="button" class="swatch-btn" data-color="#0891b2" style="background:#0891b2"></button>
+              <button type="button" class="swatch-btn" data-color="#059669" style="background:#059669"></button>
+              <button type="button" class="swatch-btn" data-color="#d97706" style="background:#d97706"></button>
+              <button type="button" class="swatch-btn" data-color="#dc2626" style="background:#dc2626"></button>
+              <button type="button" class="swatch-btn" data-color="#7c3aed" style="background:#7c3aed"></button>
+              <button type="button" class="swatch-btn" data-color="#db2777" style="background:#db2777"></button>
+            </div>
+            <input type="hidden" id="tt-color" value="#4f46e5" />
+          </div>
+          <div class="form-group flex-end">
+            <label class="checkbox-row">
+              <input type="checkbox" id="tt-enabled" checked />
+              <span>Bật gửi thông báo 24/7</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="tt-note">Ghi chú thêm</label>
+          <textarea id="tt-note" class="input" rows="2" placeholder="Link phòng họp, nội dung cần chuẩn bị..."></textarea>
+        </div>
+
+        <div class="modal-foot">
+          <button type="button" class="btn btn-ghost modal-close" data-close="modal-timetable">Hủy</button>
+          <button type="submit" class="btn btn-primary">Lưu khung giờ</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: TIMETABLE BULK INPUT ==================== -->
+  <div class="modal-backdrop hidden" id="modal-tt-bulk">
+    <div class="modal modal-lg">
+      <div class="modal-head">
+        <h3>⚡ Nhập nhanh nhiều mốc thời khóa biểu</h3>
+        <button class="btn btn-ghost icon-only modal-close" data-close="modal-tt-bulk">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="page-desc" style="margin-bottom:10px">
+          Nhập mỗi dòng 1 công việc theo định dạng: <code>GiờBắtĐầu - GiờKếtThúc | Thứ | Tên công việc | Ghi chú</code><br />
+          Hỗ trợ thứ: <code>T2-T6</code>, <code>Cả tuần</code>, <code>T2,T4,T6</code>, <code>T7,CN</code>.
+        </p>
+        <textarea id="tt-bulk-text" class="input mono" rows="8" placeholder="06:30 - 07:00 | Cả tuần | Thể dục buổi sáng | Chạy bộ 20 phút&#10;08:00 - 11:30 | T2-T6 | Làm việc / Học chính | Tập trung cao độ&#10;14:00 - 16:00 | T2,T4,T6 | Học ngoại ngữ | Luyện nghe nói&#10;20:00 - 21:30 | T7,CN | Tổng kết tuần &amp; Lập kế hoạch"></textarea>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-ghost modal-close" data-close="modal-tt-bulk">Hủy</button>
+          <button type="button" class="btn btn-primary" id="btn-tt-bulk-submit">Thêm tất cả vào thời khóa biểu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: DEADLINE ADD / EDIT ==================== -->
+  <div class="modal-backdrop hidden" id="modal-deadline">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="modal-dl-title">Thêm mốc Deadline mới</h3>
+        <button class="btn btn-ghost icon-only modal-close" data-close="modal-deadline">✕</button>
+      </div>
+      <form id="form-dl" class="modal-body">
+        <input type="hidden" id="dl-id" />
+        <div class="form-group">
+          <label for="dl-title">Tên Deadline / Sự kiện *</label>
+          <input type="text" id="dl-title" class="input" placeholder="Ví dụ: Nộp đồ án cuối kỳ, Đóng tiền nhà, Báo cáo tháng..." required />
+        </div>
+
+        <div class="form-row-3">
+          <div class="form-group">
+            <label for="dl-date">Ngày hạn chót *</label>
+            <input type="date" id="dl-date" class="input" required />
+          </div>
+          <div class="form-group">
+            <label for="dl-time">Giờ hạn chót *</label>
+            <input type="time" id="dl-time" class="input" value="17:00" required />
+          </div>
+          <div class="form-group">
+            <label for="dl-priority">Mức ưu tiên</label>
+            <select id="dl-priority" class="input">
+              <option value="high">🔴 Cao</option>
+              <option value="medium" selected>🟡 Trung bình</option>
+              <option value="low">🟢 Thấp</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Tự động gửi thông báo nhắc trước (có thể chọn nhiều mốc):</label>
+          <div class="reminder-chips" id="dl-reminder-chips">
+            <label class="rem-chip"><input type="checkbox" value="10080" /><span>Trước 7 ngày</span></label>
+            <label class="rem-chip"><input type="checkbox" value="4320" /><span>Trước 3 ngày</span></label>
+            <label class="rem-chip"><input type="checkbox" value="1440" checked /><span>Trước 1 ngày</span></label>
+            <label class="rem-chip"><input type="checkbox" value="360" /><span>Trước 6 giờ</span></label>
+            <label class="rem-chip"><input type="checkbox" value="180" checked /><span>Trước 3 giờ</span></label>
+            <label class="rem-chip"><input type="checkbox" value="60" /><span>Trước 1 giờ</span></label>
+            <label class="rem-chip"><input type="checkbox" value="30" checked /><span>Trước 30 phút</span></label>
+            <label class="rem-chip"><input type="checkbox" value="0" checked /><span>Đúng giờ hạn chót</span></label>
+          </div>
+          <div class="custom-rem-row">
+            <input type="number" id="dl-custom-rem" class="input" min="1" max="43200" placeholder="Hoặc nhập thêm số phút tùy chỉnh (vd: 120 = 2 giờ)" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="dl-note">Ghi chú / Link liên quan</label>
+          <textarea id="dl-note" class="input" rows="2" placeholder="Chi tiết yêu cầu, địa chỉ nộp bài..."></textarea>
+        </div>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="dl-enabled" checked />
+          <span>Bật gửi thông báo Gmail &amp; Zalo 24/7 cho deadline này</span>
+        </label>
+
+        <div class="modal-foot">
+          <button type="button" class="btn btn-ghost modal-close" data-close="modal-deadline">Hủy</button>
+          <button type="submit" class="btn btn-primary">Lưu Deadline</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST CONTAINER -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
